@@ -206,10 +206,28 @@ export default function ThreeBirthdayStage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // Responsive camera framing so all 7 photos fit on both desktop AND portrait phones!
+  const getIdealCamera = (w, h) => {
+    const aspect = w / Math.max(1, h);
+    if (aspect < 0.72) {
+      // Tall portrait phones (e.g. 390x844)
+      return { fov: 50, pos: [0, 3.65, 19.2], target: [0, 2.0, -0.6] };
+    }
+    if (aspect < 1.05) {
+      // Narrow tablets / square viewports
+      return { fov: 46, pos: [0, 3.6, 14.5], target: [0, 2.0, -0.6] };
+    }
+    return { fov: 42, pos: [0, 3.55, 11.2], target: [0, 1.95, -0.6] };
+  };
+
   const handleResetView = () => {
-    if (cameraRef.current && controlsRef.current) {
-      cameraRef.current.position.set(0, 3.55, 11.2);
-      controlsRef.current.target.set(0, 1.95, -0.6);
+    const el = containerRef.current;
+    if (cameraRef.current && controlsRef.current && el) {
+      const ideal = getIdealCamera(el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+      cameraRef.current.fov = ideal.fov;
+      cameraRef.current.updateProjectionMatrix();
+      cameraRef.current.position.set(...ideal.pos);
+      controlsRef.current.target.set(...ideal.target);
       controlsRef.current.update();
     }
   };
@@ -244,17 +262,18 @@ export default function ThreeBirthdayStage() {
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-    // Camera + Orbit Controls (zoomed out cleanly so all 7 photos, lamp & reflection frame nicely)
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 80);
-    camera.position.set(0, 3.55, 11.2);
+    // Camera + Orbit Controls (auto-framed for desktop & portrait mobile)
+    const ideal = getIdealCamera(width, height);
+    const camera = new THREE.PerspectiveCamera(ideal.fov, width / height, 0.1, 80);
+    camera.position.set(...ideal.pos);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.95, -0.6);
+    controls.target.set(...ideal.target);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.minDistance = 4.6;
-    controls.maxDistance = 16;
+    controls.maxDistance = 26;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.update();
     controlsRef.current = controls;
@@ -270,10 +289,11 @@ export default function ThreeBirthdayStage() {
     // 1. PLANAR REFLECTION FLOOR (Three.js Reflector + tinted glossy overlay)
     // -------------------------------------------------------------------------
     const reflectorGeo = new THREE.CircleGeometry(14, 64);
+    const reflectorSize = width < 640 ? 256 : 512;
     const floorReflector = new Reflector(reflectorGeo, {
       clipBias: 0.003,
-      textureWidth: 512,
-      textureHeight: 512,
+      textureWidth: reflectorSize,
+      textureHeight: reflectorSize,
       color: 0x5c4b7a,
     });
     floorReflector.rotation.x = -Math.PI / 2;
@@ -843,10 +863,12 @@ export default function ThreeBirthdayStage() {
     cyanSpot.position.set(3.2, 2.8, 1.8);
     scene.add(cyanSpot);
 
-    // Resize observer
+    // Resize observer (updates FOV & distance cleanly on mobile rotation too!)
     const onResize = () => {
       const w = container.clientWidth || 800;
       const h = container.clientHeight || 500;
+      const nextIdeal = getIdealCamera(w, h);
+      camera.fov = nextIdeal.fov;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);

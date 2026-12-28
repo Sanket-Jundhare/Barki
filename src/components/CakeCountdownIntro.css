@@ -12,7 +12,13 @@
 }
 
 .cci-overlay.is-blower-cursor {
-  cursor: none;
+  cursor: auto;
+}
+
+@media (pointer: fine) {
+  .cci-overlay.is-blower-cursor {
+    cursor: none;
+  }
 }
 
 .cci-overlay.is-gift-mood {
@@ -493,8 +499,8 @@
 /* Minimal icon-only replay button */
 .cci-replay-icon-btn {
   position: fixed;
-  bottom: 1.1rem;
-  right: 1.1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
   z-index: 45;
   width: 44px;
   height: 44px;
@@ -530,8 +536,25 @@
 }
 
 @media (max-width: 640px) {
-  .popper-left { left: -24px; }
-  .popper-right { right: -24px; }
+  .popper-left { left: 2px; font-size: 2.6rem; }
+  .popper-right { right: 2px; font-size: 2.6rem; }
   .cci-orbit-star { display: none; }
-  .cci-candles-row { gap: 16px; }
+  .cci-candles-row { gap: 14px; }
+  .cci-cake { transform: scale(0.86); transform-origin: center top; }
+  .cci-gift-box { transform: scale(0.88); transform-origin: center bottom; }
+  .cci-lang-row {
+    flex-direction: column;
+    width: min(82vw, 240px);
+    gap: 0.85rem;
+  }
+  .cci-lang-btn {
+    width: 100%;
+    padding: 0.9rem 1.4rem;
+  }
+  .anime-cursor-follower {
+    width: 84px;
+    height: 84px;
+    margin-left: -68px;
+    margin-top: -78px;
+  }
 }

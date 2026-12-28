@@ -2,7 +2,7 @@
   position: relative;
   width: 100vw;
   height: 100vh;
-  height: 100svh;
+  height: 100dvh;
   overflow: hidden;
   background: #090414;
 }
@@ -26,8 +26,8 @@
 
 .three-hud-bottom {
   position: fixed;
-  bottom: 1.1rem;
-  left: 1.1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  left: calc(1rem + env(safe-area-inset-left, 0px));
   display: flex;
   gap: 0.6rem;
   z-index: 40;
