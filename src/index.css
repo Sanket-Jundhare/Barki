@@ -1,0 +1,59 @@
+:root {
+  --bg-deep: #090512;
+  --pink: #ff5ca8;
+  --purple: #b56bff;
+  --purple-soft: #d5aaff;
+  --gold: #ffd166;
+  --cyan: #4ef2e8;
+
+  --text-main: #f8f5ff;
+  --text-muted: #c2b8d9;
+  --text-dim: #8f84ab;
+
+  --font-display: "Fredoka", "Outfit", sans-serif;
+  --font-body: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-hand: "Caveat", cursive;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
