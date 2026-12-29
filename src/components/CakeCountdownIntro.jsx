@@ -46,6 +46,27 @@ const LANGUAGES = [
   { id: "en", label: "English", accent: "#4ef2e8" },
 ];
 
+const WISH_COPY = {
+  hi: {
+    heading: "जन्मदिन मुबारक barkiii",
+    blowHint: "मोमबत्तियाँ बुझाने के लिए कर्सर घुमाएँ 💨",
+    wish: "एक विश माँगो…",
+    giftPrompt: "यह रहा तुम्हारा गिफ्ट, खोलने के लिए क्लिक करो",
+  },
+  mr: {
+    heading: "वाढदिवसाच्या हार्दिक शुभेच्छा barkiii",
+    blowHint: "मेणबत्त्या विझवण्यासाठी कर्सर फिरवा 💨",
+    wish: "एक इच्छा माग…",
+    giftPrompt: "हे आहे तुझं गिफ्ट, उघडण्यासाठी क्लिक कर",
+  },
+  en: {
+    heading: "Happy Birthday barkiii",
+    blowHint: "Move cursor to blow candles 💨",
+    wish: "Make a wish…",
+    giftPrompt: "Here is your gift, click to unbox it",
+  },
+};
+
 const ORBIT_STARS = [
   { x: -118, y: -38, delay: 0, size: "1.35rem", char: "✦" },
   { x: 118, y: -52, delay: 0.4, size: "1.5rem", char: "✨" },
@@ -173,6 +194,7 @@ export default function CakeCountdownIntro({
 }) {
   // Stage: "lang" -> "cake" -> "pop" -> "gift" -> "giftOpen" -> "reveal"
   const [stage, setStage] = useState("lang");
+  const [selectedLang, setSelectedLang] = useState("hi");
   const [litCandles, setLitCandles] = useState([true, true, true, true, true]);
   const [blowerPos, setBlowerPos] = useState({ x: 0, y: 0, active: false, facingRight: true });
   const [isBlowing, setIsBlowing] = useState(true);
@@ -212,12 +234,15 @@ export default function CakeCountdownIntro({
   }, [litCandles, stage]);
 
   const handleChooseLanguage = (langId) => {
+    setSelectedLang(langId);
     if (onSelectLanguage) onSelectLanguage(langId);
     poppedRef.current = false;
     setLitCandles([true, true, true, true, true]);
     setIsBlowing(true);
     setStage("cake");
   };
+
+  const copy = WISH_COPY[selectedLang] || WISH_COPY.hi;
 
   const blowOutCandle = (idx) => {
     setLitCandles((prev) => {
@@ -357,19 +382,19 @@ export default function CakeCountdownIntro({
             exit={{ opacity: 0, scale: 0.82, y: 26 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <h1 className="cci-cake-heading">Happy Birthday barkiii</h1>
+            <h1 className="cci-cake-heading">{copy.heading}</h1>
 
             {/* Resting anime preview beside the cake before user moves cursor */}
             {stage === "cake" && !blowerPos.active && (
               <div className="anime-idle-hint">
                 <AnimeBlower blowing={true} happy={false} facingRight={true} />
-                <span className="anime-hint-pill">Move cursor to blow candles 💨</span>
+                <span className="anime-hint-pill">{copy.blowHint}</span>
               </div>
             )}
 
             {stage === "cake" && blowerPos.active && (
               <div className="anime-hint-spacer">
-                <span className="anime-hint-pill">Move cursor to blow candles 💨</span>
+                <span className="anime-hint-pill">{copy.blowHint}</span>
               </div>
             )}
 
@@ -469,7 +494,7 @@ export default function CakeCountdownIntro({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 200, damping: 18 }}
           >
-            <p className="cci-gift-script">Make a wish…</p>
+            <p className="cci-gift-script">{copy.wish}</p>
 
             {stage === "gift" && (
               <motion.div
@@ -482,7 +507,7 @@ export default function CakeCountdownIntro({
                 }}
               >
                 <Gift size={17} />
-                <span>Here is your gift, click to unbox it</span>
+                <span>{copy.giftPrompt}</span>
               </motion.div>
             )}
 
