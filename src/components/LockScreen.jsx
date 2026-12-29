@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Sparkles, KeyRound, Unlock, Eye, EyeOff, X } from "lucide-react";
@@ -28,9 +28,20 @@ export default function LockScreen({ onUnlock }) {
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const unlockingRef = useRef(false);
+  const unlockTimerRef = useRef(null);
+  const errorTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (unlockTimerRef.current) clearTimeout(unlockTimerRef.current);
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    };
+  }, []);
 
   const triggerUnlock = () => {
-    if (unlocking) return;
+    if (unlockingRef.current) return;
+    unlockingRef.current = true;
     setUnlocking(true);
     setModalOpen(false);
     confetti({
@@ -39,7 +50,7 @@ export default function LockScreen({ onUnlock }) {
       origin: { y: 0.58 },
       colors: ["#ff5ca8", "#ffd166", "#4ef2e8", "#b56bff", "#ffffff"],
     });
-    setTimeout(() => {
+    unlockTimerRef.current = setTimeout(() => {
       if (onUnlock) onUnlock();
     }, 550);
   };
@@ -70,7 +81,8 @@ export default function LockScreen({ onUnlock }) {
       triggerUnlock();
     } else {
       setError(true);
-      setTimeout(() => setError(false), 1200);
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+      errorTimerRef.current = setTimeout(() => setError(false), 1200);
     }
   };
 

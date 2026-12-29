@@ -260,7 +260,9 @@ export default function ThreeBirthdayStage() {
 
     // Procedural PBR Environment Map
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const envScene = new RoomEnvironment();
+    const envRT = pmrem.fromScene(envScene, 0.04);
+    scene.environment = envRT.texture;
 
     // Camera + Orbit Controls (auto-framed for desktop & portrait mobile)
     const ideal = getIdealCamera(width, height);
@@ -804,9 +806,19 @@ export default function ThreeBirthdayStage() {
       renderer.domElement.style.cursor = hit ? "pointer" : "grab";
     };
 
+    const onPointerCancel = () => {
+      isDragging = false;
+    };
+
+    const onWindowPointerUp = () => {
+      isDragging = false;
+    };
+
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
     renderer.domElement.addEventListener("pointerup", onPointerUp);
     renderer.domElement.addEventListener("pointermove", onPointerMove);
+    renderer.domElement.addEventListener("pointercancel", onPointerCancel);
+    window.addEventListener("pointerup", onWindowPointerUp);
 
     // -------------------------------------------------------------------------
     // 7. GPU INSTANCING (160 sleek confetti crystals kept clear of photos!)
@@ -913,7 +925,7 @@ export default function ThreeBirthdayStage() {
         grp.position.y = baseY + Math.sin(t * 1.2 + idx * 1.8) * 0.12;
       });
 
-      // Update 260 GPU-instanced confetti crystals
+      // Update 160 GPU-instanced confetti crystals
       for (let i = 0; i < INSTANCE_COUNT; i++) {
         const s = seeds[i];
         const a = s.angle + t * s.speed * 0.35;
@@ -937,10 +949,33 @@ export default function ThreeBirthdayStage() {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointerup", onWindowPointerUp);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
+      renderer.domElement.removeEventListener("pointercancel", onPointerCancel);
       controls.dispose();
+      if (typeof floorReflector.dispose === "function") {
+        floorReflector.dispose();
+      } else if (floorReflector.getRenderTarget) {
+        floorReflector.getRenderTarget().dispose();
+      }
+      scene.traverse((obj) => {
+        if (obj.geometry && typeof obj.geometry.dispose === "function") {
+          obj.geometry.dispose();
+        }
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (m.map && typeof m.map.dispose === "function") m.map.dispose();
+            if (m.bumpMap && typeof m.bumpMap.dispose === "function") m.bumpMap.dispose();
+            if (m.emissiveMap && typeof m.emissiveMap.dispose === "function") m.emissiveMap.dispose();
+            if (typeof m.dispose === "function") m.dispose();
+          });
+        }
+      });
+      envRT.dispose();
+      if (typeof envScene.dispose === "function") envScene.dispose();
       pmrem.dispose();
       renderer.dispose();
     };

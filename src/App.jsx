@@ -23,6 +23,7 @@ export default function App() {
   const [audioMuted, setAudioMuted] = useState(false);
   const [audioStarted, setAudioStarted] = useState(false);
   const audioRef = useRef(null);
+  const wantSongPlayingRef = useRef(false);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -34,11 +35,18 @@ export default function App() {
   const primeAudio = () => {
     const audio = audioRef.current;
     if (!audio) return;
+    wantSongPlayingRef.current = false;
     audio.volume = 0.85;
     audio.muted = true;
     const p = audio.play();
     if (p && typeof p.then === "function") {
       p.then(() => {
+        // Do not pause if startSong() was already called while priming
+        if (wantSongPlayingRef.current) {
+          audio.muted = false;
+          setAudioStarted(true);
+          return;
+        }
         audio.pause();
         audio.currentTime = 0;
         audio.muted = false;
@@ -51,6 +59,7 @@ export default function App() {
   const startSong = () => {
     const audio = audioRef.current;
     if (!audio) return;
+    wantSongPlayingRef.current = true;
     audio.volume = 0.85;
     audio.muted = false;
     setAudioMuted(false);
@@ -97,12 +106,15 @@ export default function App() {
   const handleCakeComplete = () => setPhase("lounge");
 
   const handleReplay = () => {
+    wantSongPlayingRef.current = false;
     setRunKey((k) => k + 1);
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
       audio.currentTime = 0;
+      audio.muted = false;
     }
+    setAudioMuted(false);
     setAudioStarted(false);
     setPhase("video");
   };
