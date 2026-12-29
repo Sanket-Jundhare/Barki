@@ -206,12 +206,15 @@ export default function ThreeBirthdayStage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Responsive camera framing so all 7 photos fit on both desktop AND portrait phones!
+  // Responsive camera framing & photo layout check for desktop vs portrait mobile
+  const isPortraitViewport = (w, h) => w / Math.max(1, h) < 0.78;
+
   const getIdealCamera = (w, h) => {
     const aspect = w / Math.max(1, h);
-    if (aspect < 0.72) {
-      // Tall portrait phones (e.g. 390x844)
-      return { fov: 50, pos: [0, 3.65, 19.2], target: [0, 2.0, -0.6] };
+    if (aspect < 0.78) {
+      // Portrait phones: frame the vertical curved gallery cleanly with side margins
+      const dist = Math.max(11.6, Math.min(15.2, 5.4 / Math.max(0.36, aspect)));
+      return { fov: 50, pos: [0, 3.25, dist], target: [0, 3.15, -1.6] };
     }
     if (aspect < 1.05) {
       // Narrow tablets / square viewports
@@ -685,9 +688,9 @@ export default function ThreeBirthdayStage() {
     scene.add(cyanVolumetric);
 
     // -------------------------------------------------------------------------
-    // 6. FLOATING 3D PHOTO FRAMES — Center BIG, tapering smoothly & clear of candles!
+    // 6. FLOATING 3D PHOTO FRAMES — Responsive desktop arc & portrait mobile gallery
     // -------------------------------------------------------------------------
-    const photoUrls = [
+    const desktopPhotoLayout = [
       // Outer pair (smallest)
       { url: "./photos/barki-selfie-real.jpg", x: -4.1, y: 1.82, z: -0.95, w: 0.88, h: 1.04, color: "#ff5ca8" },
       // Mid pair (medium-small)
@@ -703,9 +706,54 @@ export default function ThreeBirthdayStage() {
       // Outer pair (smallest)
       { url: "./photos/barki-office-real.jpg", x: 4.1, y: 1.82, z: -0.95, w: 0.88, h: 1.04, color: "#4ef2e8" },
     ];
+
+    // Symmetric portrait mobile gallery so all 7 photos fit comfortably with zero clipping & big tap targets
+    const mobilePhotoLayout = [
+      // Lower flanking pair
+      { url: "./photos/barki-selfie-real.jpg", x: -1.68, y: 1.25, z: -1.5, w: 1.04, h: 1.2, color: "#ff5ca8" },
+      // Middle flanking pair
+      { url: "./photos/barki-5-real.jpg", x: -1.72, y: 2.82, z: -1.95, w: 1.08, h: 1.24, color: "#ff99c8" },
+      // Upper left pair
+      { url: "./photos/barki-forest-real.jpg", x: -1.16, y: 5.75, z: -2.35, w: 1.14, h: 1.32, color: "#4ef2e8" },
+      // Center hero (big & clear above the cake)
+      { url: "./photos/barki-center-real.jpg", x: 0, y: 3.92, z: -2.6, w: 1.54, h: 1.66, color: "#ffd166" },
+      // Upper right pair
+      { url: "./photos/barki-6-real.jpg", x: 1.16, y: 5.75, z: -2.35, w: 1.14, h: 1.32, color: "#ffd166" },
+      // Middle flanking pair
+      { url: "./photos/barki-4-real.jpg", x: 1.72, y: 2.82, z: -1.95, w: 1.08, h: 1.24, color: "#b56bff" },
+      // Lower flanking pair
+      { url: "./photos/barki-office-real.jpg", x: 1.68, y: 1.25, z: -1.5, w: 1.04, h: 1.2, color: "#4ef2e8" },
+    ];
+
+    const applyPhotoLayout = (portrait) => {
+      const layout = portrait ? mobilePhotoLayout : desktopPhotoLayout;
+      const lookZ = portrait ? 12.5 : 8.2;
+      frameGroups.forEach((entry, idx) => {
+        const p = layout[idx];
+        const base = desktopPhotoLayout[idx];
+        entry.baseY = p.y;
+        entry.grp.position.set(p.x, p.y, p.z);
+        entry.grp.scale.set(p.w / base.w, p.h / base.h, 1);
+        entry.grp.lookAt(0, p.y, lookZ);
+      });
+
+      // Lift pendant lamp slightly on portrait phones so it stays clear of the upper photos
+      lampCord.position.set(0, portrait ? 8.3 : 6.95, 0);
+      lampShade.position.set(0, portrait ? 6.55 : 5.2, 0);
+      lampBulb.position.set(0, portrait ? 6.42 : 5.07, 0);
+      mainVolumetric.position.set(0, portrait ? 6.55 : 5.2, 0);
+    };
+
     const frameGroups = [];
     const clickablePhotoMeshes = [];
-    photoUrls.forEach((p, idx) => {
+    const hitMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+
+    desktopPhotoLayout.forEach((p, idx) => {
       const grp = new THREE.Group();
       const border = p.x === 0 ? 0.16 : 0.12;
       const frame = new THREE.Mesh(
@@ -722,6 +770,16 @@ export default function ThreeBirthdayStage() {
       frame.userData = { photoUrl: p.url, accent: p.color };
       grp.add(frame);
       clickablePhotoMeshes.push(frame);
+
+      // Generous invisible touch/click collider around each frame for easy mobile tapping
+      const hitMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry((p.w + border) * 1.24, (p.h + border) * 1.2),
+        hitMat
+      );
+      hitMesh.position.z = 0.07;
+      hitMesh.userData = { photoUrl: p.url, accent: p.color };
+      grp.add(hitMesh);
+      clickablePhotoMeshes.push(hitMesh);
 
       // Load photo and preserve natural aspect ratio (object-fit: cover style)
       const planeW = p.w;
@@ -761,18 +819,20 @@ export default function ThreeBirthdayStage() {
       grp.add(photoBack);
       clickablePhotoMeshes.push(photoBack);
 
-      grp.position.set(p.x, p.y, p.z);
-      // Face cleanly toward the default camera position (0, y, 8.2) — no rotation needed!
-      grp.lookAt(0, p.y, 8.2);
       scene.add(grp);
       frameGroups.push({ grp, baseY: p.y, idx });
     });
 
-    // Raycaster for click-to-enlarge on any 3D photo frame
+    let lastPortrait = isPortraitViewport(width, height);
+    applyPhotoLayout(lastPortrait);
+
+    // Raycaster for click/tap-to-enlarge on any 3D photo frame
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downX = 0;
     let downY = 0;
+    let downTime = 0;
+    let activePointerId = null;
     let isDragging = false;
 
     const getHitPhoto = (event) => {
@@ -785,15 +845,22 @@ export default function ThreeBirthdayStage() {
     };
 
     const onPointerDown = (e) => {
+      if (activePointerId !== null) return; // Ignore second finger during pinch-zoom
+      activePointerId = e.pointerId;
       downX = e.clientX;
       downY = e.clientY;
+      downTime = performance.now();
       isDragging = true;
     };
 
     const onPointerUp = (e) => {
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      activePointerId = null;
       isDragging = false;
       const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (moved > 6) return; // Ignore camera orbit drags
+      const elapsed = performance.now() - downTime;
+      const maxMove = e.pointerType === "touch" ? 20 : 8;
+      if (moved > maxMove || elapsed > 500) return; // Ignore camera orbit drags
       const hit = getHitPhoto(e);
       if (hit && hit.photoUrl) {
         setActivePhoto(hit);
@@ -801,16 +868,20 @@ export default function ThreeBirthdayStage() {
     };
 
     const onPointerMove = (e) => {
-      if (isDragging) return;
+      if (isDragging || e.pointerType === "touch") return;
       const hit = getHitPhoto(e);
       renderer.domElement.style.cursor = hit ? "pointer" : "grab";
     };
 
     const onPointerCancel = () => {
+      activePointerId = null;
       isDragging = false;
     };
 
-    const onWindowPointerUp = () => {
+    const onWindowPointerUp = (e) => {
+      if (activePointerId !== null && e.pointerId === activePointerId) {
+        activePointerId = null;
+      }
       isDragging = false;
     };
 
@@ -875,15 +946,23 @@ export default function ThreeBirthdayStage() {
     cyanSpot.position.set(3.2, 2.8, 1.8);
     scene.add(cyanSpot);
 
-    // Resize observer (updates FOV & distance cleanly on mobile rotation too!)
+    // Resize observer (updates FOV, camera & photo layout cleanly on mobile rotation!)
     const onResize = () => {
       const w = container.clientWidth || 800;
       const h = container.clientHeight || 500;
+      const nextPortrait = isPortraitViewport(w, h);
       const nextIdeal = getIdealCamera(w, h);
       camera.fov = nextIdeal.fov;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (nextPortrait !== lastPortrait) {
+        lastPortrait = nextPortrait;
+        applyPhotoLayout(nextPortrait);
+        camera.position.set(...nextIdeal.pos);
+        controls.target.set(...nextIdeal.target);
+        controls.update();
+      }
     };
     window.addEventListener("resize", onResize);
 
